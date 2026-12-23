@@ -1,0 +1,15 @@
+#include <windows.h>
+#include "src/version.h"
+1 ICON "app.ico"
+1 RT_MANIFEST "app.manifest"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_NUM
+PRODUCTVERSION VERSION_NUM
+BEGIN
+ BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
+  VALUE "FileDescription", "TUFCommandCenter"
+  VALUE "ProductName", "TUFCommandCenter"
+  VALUE "ProductVersion", VERSION
+ END END
+ BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
+END

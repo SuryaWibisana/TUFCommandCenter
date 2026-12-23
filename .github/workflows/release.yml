@@ -1,0 +1,24 @@
+# Raising the version in src/version.h on main publishes a new release, which installed copies then offer.
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+      - run: sh build.sh
+      - name: Publish if this version is new
+        run: |
+          v=$(sed -n 's/^#define VERSION "\(.*\)"/\1/p' src/version.h)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v already released"; exit 0; fi
+          cp build/TUFCommandCenter.exe .
+          echo "$v $(sha256sum TUFCommandCenter.exe | cut -c1-64)" > version.txt
+          gh release create "v$v" TUFCommandCenter.exe version.txt --title "TUFCommandCenter $v" --generate-notes --target "$GITHUB_SHA"
