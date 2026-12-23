@@ -1,2 +1,2 @@
-#define VERSION "1.1.1"
-#define VERSION_NUM 1,1,1,0
+#define VERSION "1.1.2"
+#define VERSION_NUM 1,1,2,0

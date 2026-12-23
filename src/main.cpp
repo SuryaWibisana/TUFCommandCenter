@@ -90,8 +90,7 @@ class Worker {
     std::unique_ptr<Want> want; bool stop = false, restore = false; int restoreMode = 0;
     void post(const Snapshot& s) { auto* p = new Snapshot(s); if (!PostMessageW(hwnd, WM_SNAP, 0, LPARAM(p))) delete p; }
     static bool apply(fan::Firmware& fw, const Want& w) {
-        // Silent and Balanced hold the fans below their maximum, so full speed runs in Turbo.
-        if (w.setMode && !fw.setMode(w.full ? int(fan::Turbo) : w.mode)) return false;
+        if (w.setMode && !fw.setMode(w.mode)) return false;
         if (!w.full && !w.custom) return true;
         if (w.setMode) Sleep(150); // the firmware loads its own curve first
         fan::Curve f = fan::fullSpeed();
@@ -285,7 +284,8 @@ struct App {
         if (!s.rival.empty()) { c = t.warn; return s.rival + L" is running and may override TUFCommandCenter"; }
         c = t.dim;
         if (s.link == Link::Starting) return L"Connecting to the laptop's fan controller";
-        if (full) { c = t.text; return L"Full speed, using Turbo until you turn it off"; }
+        if (full) { c = t.text; return s.gpuAsleep ? L"Full speed. The GPU is asleep, so its fan may stop"
+            : checks < 8 ? L"Full speed. Fans take about 40 seconds to get there" : L"Both fans at full speed"; }
         if (mode < 0) return L"ASUS is in control. Pick a mode to take over";
         return custom[mode] ? L"Running your curve" : L"Running ASUS's curve";
     }
