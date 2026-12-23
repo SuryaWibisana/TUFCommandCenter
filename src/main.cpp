@@ -90,7 +90,8 @@ class Worker {
     std::unique_ptr<Want> want; bool stop = false, restore = false; int restoreMode = 0;
     void post(const Snapshot& s) { auto* p = new Snapshot(s); if (!PostMessageW(hwnd, WM_SNAP, 0, LPARAM(p))) delete p; }
     static bool apply(fan::Firmware& fw, const Want& w) {
-        if (w.setMode && !fw.setMode(w.mode)) return false;
+        // Silent and Balanced hold the fans below their maximum, so full speed runs in Turbo.
+        if (w.setMode && !fw.setMode(w.full ? int(fan::Turbo) : w.mode)) return false;
         if (!w.full && !w.custom) return true;
         if (w.setMode) Sleep(150); // the firmware loads its own curve first
         fan::Curve f = fan::fullSpeed();
@@ -125,7 +126,7 @@ class Worker {
                     s.mode = fw.mode(); s.haveFactory = true;
                     for (int k = 0; k < 3; k++) for (int i = 0; i < 2; i++) {
                         // Kept from the first run: a later read could return a custom curve instead.
-                        wstring n = key(L"factory", k, i);
+                        wstring n = key(L"asus", k, i);
                         if (!demo && fan::parse(narrow(load(n)), s.factory[k][i])) { s.real[k][i] = true; s.notes[k][i] = "saved"; continue; }
                         s.real[k][i] = fan::factoryCurve(raw, i, k, s.factory[k][i], s.notes[k][i]);
                         if (s.real[k][i]) { if (!demo) save(n, wide(fan::text(s.factory[k][i]))); }
@@ -194,7 +195,7 @@ static RectF area(int h) {
 struct App {
     HWND hwnd = nullptr; bool demo = false, light = false; Worker* worker = nullptr; update::Updater* updater = nullptr; update::Report upd; wstring model;
     Snapshot s; int mode = -1; bool custom[3] = {}; fan::Curve mine[3][2]; bool haveMine = false, full = false, autorun = false;
-    int tab = 0, hover = None, focus = None, point = 0, hoverPoint = -1; bool drag = false, copied = false, failed = false;
+    int tab = 0, hover = None, focus = None, point = 0, hoverPoint = -1; int checks = 0; bool drag = false, copied = false, failed = false;
     HICON tray = nullptr; wstring tip; UINT taskbarMsg = 0; std::deque<wstring> log; ULONGLONG t0 = GetTickCount64();
 
     int shown() const { return mode >= 0 ? mode : s.mode >= 0 ? s.mode : 0; }
@@ -208,7 +209,7 @@ struct App {
         if (!ready()) return;
         if (mode < 0) { mode = shown(); }
         Want w; w.mode = mode; w.custom = custom[mode]; w.full = full; w.setMode = setMode; w.c[0] = mine[mode][0]; w.c[1] = mine[mode][1];
-        worker->send(w); SetTimer(hwnd, T_CHECK, 10000, nullptr);
+        worker->send(w); checks = 0; SetTimer(hwnd, T_CHECK, 5000, nullptr);
         if (!demo) save(L"mode", std::to_wstring(mode));
         static const wchar_t* n[] = {L"Balanced", L"Turbo", L"Silent"};
         say(wstring(L"apply ") + n[mode] + (full ? L", full speed" : custom[mode] ? L", own curve" : L", ASUS curve"));
@@ -284,7 +285,7 @@ struct App {
         if (!s.rival.empty()) { c = t.warn; return s.rival + L" is running and may override TUFCommandCenter"; }
         c = t.dim;
         if (s.link == Link::Starting) return L"Connecting to the laptop's fan controller";
-        if (full) { c = t.text; return L"Both fans at full speed"; }
+        if (full) { c = t.text; return L"Full speed, using Turbo until you turn it off"; }
         if (mode < 0) return L"ASUS is in control. Pick a mode to take over";
         return custom[mode] ? L"Running your curve" : L"Running ASUS's curve";
     }
@@ -488,7 +489,8 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_TIMER:
             KillTimer(h, w);
             if (w == T_COPIED) { A->copied = false; A->paint(); }
-            if (w == T_CHECK) A->say(L"10 s later: temps " + std::to_wstring(A->s.r.temp[0]) + L"/" + std::to_wstring(A->s.r.temp[1]) + L" fans " + std::to_wstring(A->s.r.rpm[0]) + L"/" + std::to_wstring(A->s.r.rpm[1]));
+            if (w == T_CHECK && ++A->checks < 8) SetTimer(h, T_CHECK, 5000, nullptr);
+            if (w == T_CHECK) A->say(std::to_wstring(A->checks * 5) + L" s later: temps " + std::to_wstring(A->s.r.temp[0]) + L"/" + std::to_wstring(A->s.r.temp[1]) + L" fans " + std::to_wstring(A->s.r.rpm[0]) + L"/" + std::to_wstring(A->s.r.rpm[1]));
             if (w == T_REAPPLY && A->mode >= 0) { A->say(L"power changed"); A->apply(true); }
             return 0;
         // The firmware may load its own settings after sleep or when the charger is plugged in or out.

@@ -9,7 +9,7 @@ static void valid(const Curve& c) {
         CHECK(c.t[i] >= T_MIN && c.t[i] <= T_MAX); CHECK(c.p[i] >= floorAt(c.t[i]) && c.p[i] <= 100);
         if (i) { CHECK(c.t[i] >= c.t[i - 1] + GAP); CHECK(c.p[i] >= c.p[i - 1]); }
     }
-    CHECK(c.t[N - 1] >= LAST_MIN);
+    CHECK(c.p[N - 1] >= floorAt(T_MAX));
 }
 int main() {
     // Exact bytes, as the ASUS driver expects them.
@@ -55,6 +55,13 @@ int main() {
     for (int i = 0; i < N; i++) CHECK(f.t[i] == c.t[i] && abs(f.p[i] - tidy(c).p[i]) <= 1);
     Firmware dead([](const Bytes&, uint8_t (&)[16]) { return false; });
     CHECK(dead.sensors().rpm[0] == -1 && !dead.setMode(1) && !dead.setCurve(0, c));
+    // Curves read from a real FA507RM must come through exactly.
+    const char* hex[] = {"3d43484c4f5355580e12191e1e252f39", "3c3f4245484a4d50090c12121d252e37", "1e373b3e414346480f191e1e2539464f", "1e393c3f4245484a0a12121d25373a4a", "41464b50525356560e12191e1e252525"};
+    for (const char* x : hex) {
+        uint8_t b[32] = {}; for (int i = 0; i < 16; i++) { unsigned q; sscanf(x + 2 * i, "%2x", &q); b[i] = uint8_t(q); }
+        bool twin = b[6] == b[7]; CHECK(decode(b, 32, f));
+        for (int i = 0; i < N; i++) CHECK(f.t[i] == b[i] + (twin && i == 7) && f.p[i] == b[i + 8]);
+    }
     // ASUS's own Silent curve must pass through unchanged, so the floor never fights the factory settings.
     Curve asus{{30, 49, 59, 66, 71, 80, 90, 100}, {0, 0, 3, 12, 20, 28, 34, 41}};
     CHECK(tidy(asus) == asus);

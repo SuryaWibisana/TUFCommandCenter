@@ -12,6 +12,8 @@ Closing the window keeps TUFCommandCenter in the tray, where the number is the C
 
 Keyboard: Tab moves between controls. On the graph, Left/Right picks a point, Up/Down changes its speed, Shift+Left/Right changes its temperature.
 
+**Full speed** switches to Turbo while it is on, because the quieter modes hold the fans below their maximum.
+
 ## Coming from FanDeck
 Version 1.0 was called FanDeck. Quit it from its tray menu and delete `FanDeck.exe`. Your settings carry over.
 

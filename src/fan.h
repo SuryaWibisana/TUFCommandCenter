@@ -12,7 +12,7 @@
 namespace fan {
 
 enum Mode { Balanced = 0, Turbo = 1, Silent = 2 };
-constexpr int N = 8, T_MIN = 30, T_MAX = 100, LAST_MIN = 90, GAP = 2;
+constexpr int N = 8, T_MIN = 30, T_MAX = 100, GAP = 1;
 
 struct Curve {
     std::array<int, N> t{}, p{};
@@ -25,30 +25,29 @@ inline int floorAt(int t) {
     if (t <= 70) return t - 60;
     if (t <= 80) return 10 + (t - 70) * 3 / 2;
     if (t <= 90) return 25 + (t - 80) * 8 / 10;
-    return std::min(40, 33 + (t - 90) * 7 / 10);
+    return std::min(37, 33 + (t - 90) * 4 / 10);
 }
 
-// Temperatures strictly rise, speeds never fall, the last point covers hot temperatures, and the floor holds.
+// Temperatures strictly rise, speeds never fall, and the floor holds at every point and beyond the last.
 inline Curve tidy(Curve c) {
     for (int i = 0; i < N; i++) {
         int lo = i ? c.t[i - 1] + GAP : T_MIN;
         c.t[i] = std::max(c.t[i], lo);
     }
-    c.t[N - 1] = std::max(c.t[N - 1], LAST_MIN);
     for (int i = N - 1; i >= 0; i--) c.t[i] = std::min(c.t[i], i == N - 1 ? T_MAX : c.t[i + 1] - GAP);
     for (int i = 0; i < N; i++) {
         c.p[i] = std::clamp(c.p[i], floorAt(c.t[i]), 100);
         if (i) c.p[i] = std::max(c.p[i], c.p[i - 1]);
     }
+    c.p[N - 1] = std::max(c.p[N - 1], floorAt(T_MAX)); // the last speed is held at anything hotter
     return c;
 }
 
 // Moves one point. Its neighbours limit the temperature; speeds push neighbours along.
 inline Curve move(Curve c, int i, int t, int p) {
     int lo = i ? c.t[i - 1] + GAP : T_MIN, hi = i == N - 1 ? T_MAX : c.t[i + 1] - GAP;
-    if (i == N - 1) lo = std::max(lo, LAST_MIN);
     c.t[i] = std::clamp(t, lo, std::max(lo, hi));
-    c.p[i] = std::clamp(p, floorAt(c.t[i]), 100);
+    c.p[i] = std::clamp(p, floorAt(i == N - 1 ? T_MAX : c.t[i]), 100);
     for (int j = 0; j < i; j++) c.p[j] = std::min(c.p[j], c.p[i]);
     return tidy(c);
 }
