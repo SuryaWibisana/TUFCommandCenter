@@ -100,6 +100,7 @@ inline void install(bool tray) {
     if (!CreateProcessW(me.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
         DeleteFileW(me.c_str()); MoveFileW(old.c_str(), me.c_str()); throw Error{L"New version would not start. Kept this one"};
     }
+    AllowSetForegroundWindow(pi.dwProcessId);
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
 }
 

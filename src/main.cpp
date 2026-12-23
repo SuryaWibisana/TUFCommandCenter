@@ -580,7 +580,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
     a.hwnd = h; title(h); place(h);
     Worker worker(h, a.demo, a.model); a.worker = &worker;
     if (!a.demo) a.updater = new update::Updater([h](const update::Report& r) { auto* p = new update::Report(r); if (!PostMessageW(h, WM_UPD, 0, LPARAM(p))) delete p; });
-    if (!has(L"--tray")) showMain(h);
+    if (!has(L"--tray")) {
+        showMain(h);
+        // Windows may refuse focus right after an update, which would leave the window behind others.
+        if (has(L"--updated")) for (HWND z : {HWND_TOPMOST, HWND_NOTOPMOST}) SetWindowPos(h, z, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
     MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); }
     return 0;
 }
