@@ -12,7 +12,7 @@ Closing the window keeps TUFCommandCenter in the tray, where the number is the C
 
 Keyboard: Tab moves between controls. On the graph, Left/Right picks a point, Up/Down changes its speed, Shift+Left/Right changes its temperature.
 
-**Full speed** works in any mode. The fans take about 40 seconds to reach it (around 6200 rpm CPU, 6800 rpm GPU). When Windows puts the NVIDIA GPU to sleep, the laptop itself stops the GPU fan, even at full speed.
+**Full speed** works in any mode. The fans can take over a minute to reach it (around 6200 rpm CPU, 6800 rpm GPU). When Windows puts the NVIDIA GPU to sleep, the laptop itself stops the GPU fan, even at full speed.
 
 ## Coming from FanDeck
 Version 1.0 was called FanDeck. Quit it from its tray menu and delete `FanDeck.exe`. Your settings carry over.

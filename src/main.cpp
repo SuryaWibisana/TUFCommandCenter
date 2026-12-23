@@ -285,7 +285,7 @@ struct App {
         c = t.dim;
         if (s.link == Link::Starting) return L"Connecting to the laptop's fan controller";
         if (full) { c = t.text; return s.gpuAsleep ? L"Full speed. The GPU is asleep, so its fan may stop"
-            : checks < 8 ? L"Full speed. Fans take about 40 seconds to get there" : L"Both fans at full speed"; }
+            : std::min(s.r.rpm[0], s.r.rpm[1]) < 5500 ? L"Full speed. Fans can take over a minute to get there" : L"Both fans at full speed"; }
         if (mode < 0) return L"ASUS is in control. Pick a mode to take over";
         return custom[mode] ? L"Running your curve" : L"Running ASUS's curve";
     }
